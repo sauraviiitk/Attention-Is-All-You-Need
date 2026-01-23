@@ -63,7 +63,7 @@ class PositionalEmbeddings(nn.Module):
         # We take dim 1 (pos_embeddings) and align them with the dim 1 of x (the 
         # actual word embeddings). We also make sure to make the positional
         # embeddings static (.requires_grad).
-        x = x + (self.pe[:, :x.shape[1], :]).requires_grad(False)
+        x = x + (self.pe[:, :x.shape[1], :]).requires_grad_(False)
         return self.dropout(x)
     
 
@@ -102,7 +102,7 @@ class FeedForwardBlock(nn.Module):
 
     def forward(self, x):
         # Pass the main function and return [d_model] dim
-        return self.linear2(self.dropout(nn.ReLU(self.linear1(x))))
+        return self.linear2(self.dropout(torch.relu(self.linear1(x))))
 
 
 """
@@ -231,7 +231,7 @@ class EncoderBlock(nn.Module):
         # In the first residual connection (idx: 0), we are using MultiHeadAttention, which takes Q, K, V and mask, and
         # the residual input. We add both and we pass that result to the second residual connection (idx: 1). This
         # makes the same operation but with the FeedForwardBlock.
-        x = self.residual_connections[0](lambda x: self.self_attention_block(x, x, x, src_mask))
+        x = self.residual_connections[0](x, lambda x: self.self_attention_block(x, x, x, src_mask))
         x = self.residual_connections[1](x, self.feed_forward_block)
         return x
 
@@ -275,9 +275,10 @@ class DecoderBlock(nn.Module):
         self.residual_connections = nn.ModuleList([ResidualConnection(dropout) for _ in range(3)])
 
     def forward(self, x, encoder_out, src_mask, tgt_mask):
-        x = self.residual_connections[0](lambda x: self.self_attention_block(x, x, x, tgt_mask))
-        x = self.residual_connections[1](lambda x: self.self_attention_block(x, encoder_out, encoder_out, src_mask))
+        x = self.residual_connections[0](x, lambda x: self.self_attention_block(x, x, x, tgt_mask))
+        x = self.residual_connections[1](x, lambda x: self.cross_attention_block(x, encoder_out, encoder_out, src_mask))
         x = self.residual_connections[2](x, self.feed_forward_block)
+        return x
 
 
 """
@@ -386,7 +387,7 @@ def build_transformer_model(src_vocab_size: int, tgt_vocab_size: int, src_seq_le
         decoder_blocks.append(decoder_block)
 
     """
-    Now we pass those layers as the argumemtn to the main objects.
+    Now we pass those layers as the arguments to the main objects.
     Remember that our main classes for encoder and decoder take
     nn.ModuleList as arguments (aka, the layers stacked)
     """
