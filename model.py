@@ -358,7 +358,6 @@ Think of it like a search engine:
     - Value (V): "What information do I actually have?"
 
 The Query asks a question, Keys determine relevance, Values provide the answer.
-
 In self-attention, Q, K, V all come from the same input (just different projections).
 
 WHY MULTI-HEAD?
@@ -1000,15 +999,15 @@ def build_transformer_model(src_vocab_size: int, tgt_vocab_size: int,
         A complete Transformer model ready for training
     """
 
-    # ===== STEP 1: Create embedding layers =====
+    # Create embedding layers
     src_embed = InputEmbeddings(d_model, src_vocab_size)
     tgt_embed = InputEmbeddings(d_model, tgt_vocab_size)
 
-    # ===== STEP 2: Create positional encoding layers =====
+    # Create positional encoding layers
     src_pos = PositionalEmbeddings(d_model, src_seq_len, dropout)
     tgt_pos = PositionalEmbeddings(d_model, tgt_seq_len, dropout)
 
-    # ===== STEP 3: Create encoder blocks =====
+    # Create encoder blocks
     encoder_blocks = []
     for _ in range(n_layers):
         encoder_self_attention = MultiHeadAttentionBlock(d_model, n_heads, dropout)
@@ -1016,7 +1015,7 @@ def build_transformer_model(src_vocab_size: int, tgt_vocab_size: int,
         encoder_block = EncoderBlock(encoder_self_attention, feed_forward, dropout)
         encoder_blocks.append(encoder_block)
 
-    # ===== STEP 4: Create decoder blocks =====
+    # Create decoder blocks
     decoder_blocks = []
     for _ in range(n_layers):
         decoder_self_attention = MultiHeadAttentionBlock(d_model, n_heads, dropout)
@@ -1025,14 +1024,14 @@ def build_transformer_model(src_vocab_size: int, tgt_vocab_size: int,
         decoder_block = DecoderBlock(decoder_self_attention, decoder_cross_attention, feed_forward, dropout)
         decoder_blocks.append(decoder_block)
 
-    # ===== STEP 5: Create encoder and decoder =====
+    # Create encoder and decoder
     encoder = Encoder(nn.ModuleList(encoder_blocks))
     decoder = Decoder(nn.ModuleList(decoder_blocks))
 
-    # ===== STEP 6: Create output projection layer =====
+    # Create output projection layer
     last_layer = LastLinear(d_model, tgt_vocab_size)
 
-    # ===== STEP 7: Assemble the transformer =====
+    # Assemble the transformer
     transformer = Transformer(
         encoder=encoder,
         decoder=decoder,
@@ -1043,11 +1042,24 @@ def build_transformer_model(src_vocab_size: int, tgt_vocab_size: int,
         last_linear=last_layer
     )
 
-    # ===== STEP 8: Initialize parameters =====
-    # Xavier initialization for all parameters with more than 1 dimension
-    # (i.e., weight matrices, not biases)
+    # Initialize parameters
     for p in transformer.parameters():
         if p.dim() > 1:
             nn.init.xavier_uniform_(p)
 
     return transformer
+
+if __name__ == "__main__":
+    model = build_transformer_model(
+        src_vocab_size=52000,
+        tgt_vocab_size=52000,
+        src_seq_len=1024,
+        tgt_seq_len=1024,
+        d_model=512,
+        n_layers=12,
+        n_heads=16,
+        dropout=0.1,
+        hidden_size=2048
+    )
+    print(model)
+
